@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>チーム埼玉｜ターゲットナンバー逆算アプリ（2027滋賀全中）</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #f1f5f9;
+    color: #0f172a;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .font-num {
+    font-family: 'Barlow Condensed', 'Inter', sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    accent-color: #047857;
+  }
+  .tab-active {
+    background-color: #064e3b;
+    color: #ffffff;
+  }
+  .tab-inactive {
+    background-color: #ffffff;
+    color: #334155;
+  }
+  .toast-enter {
+    animation: fadeUp 0.25s ease-out forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body class="min-h-screen pb-14">
+
+
+<!-- Top Header -->
+<header class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white sticky top-0 z-30 shadow-md">
+  <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+    <div>
+      <div class="text-[11px] font-bold tracking-wider text-emerald-300 uppercase">TEAM SAITAMA · 2027 滋賀全中</div>
+      <h1 class="text-lg font-extrabold leading-tight">ターゲットナンバー逆算アプリ</h1>
+    </div>
+    <span class="shrink-0 bg-emerald-800/90 border border-emerald-500/40 text-emerald-100 text-xs font-bold px-2.5 py-1 rounded-full">
+      3秒判定
+    </span>
+  </div>
+  <!-- Navigation Tabs -->
+  <nav class="max-w-xl mx-auto px-4 pb-3 grid grid-cols-3 gap-2" aria-label="メイン切替">
+    <button id="tab-btn-calc" type="button" class="tab-active text-xs sm:text-sm font-bold py-2 rounded-xl transition shadow-sm">
+      3秒判定
+    </button>
+    <button id="tab-btn-list" type="button" class="tab-inactive text-xs sm:text-sm font-bold py-2 rounded-xl transition shadow-sm">
+      全22種目一覧
+    </button>
+    <button id="tab-btn-history" type="button" class="tab-inactive text-xs sm:text-sm font-bold py-2 rounded-xl transition shadow-sm">
+      保存履歴 (<span id="history-count">0</span>)
+    </button>
+  </nav>
+</header>
+
+
+<main class="max-w-xl mx-auto px-4 pt-4 space-y-4">
+
+
+  <!-- VIEW 1: 3-SECOND CALCULATOR -->
+  <section id="view-calc" class="space-y-4">
+    <!-- Input Card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+      <!-- Gender Toggle -->
+      <div>
+        <div class="text-xs font-bold text-slate-500 mb-1.5">1. 男女を選ぶ</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-gender-M" type="button" class="py-2.5 rounded-xl font-extrabold text-sm bg-emerald-700 text-white shadow-sm transition">
+            男子（11種目）
+          </button>
+          <button id="btn-gender-F" type="button" class="py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            女子（11種目）
+          </button>
+        </div>
+      </div>
+
+
+      <!-- Event Select -->
+      <div>
+        <label for="select-event" class="block text-xs font-bold text-slate-500 mb-1.5">2. 種目を選ぶ</label>
+        <select id="select-event" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white">
+        </select>
+      </div>
+
+
+      <!-- Record Input -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="input-record" class="text-xs font-bold text-slate-500">3. 自己ベスト（または本日の記録）</label>
+          <span id="record-format-hint" class="text-xs font-bold text-emerald-700">例: 11.15</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="input-record" type="text" inputmode="decimal" autocomplete="off"
+                 class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xl font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                 placeholder="11.15">
+          <span id="record-unit" class="text-sm font-extrabold text-slate-600 w-10 text-center">秒</span>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-1.5" id="quick-presets"></div>
+      </div>
+
+
+      <!-- Wind Input (visible only for wind-affected events) -->
+      <div id="wind-section" class="pt-2 border-t border-slate-100">
+        <div class="flex items-center justify-between mb-1">
+          <label for="input-wind" class="text-xs font-bold text-slate-500">4. 風速（向かい風はマイナス）</label>
+          <span id="wind-display" class="font-num text-xl font-extrabold text-slate-900">0.0 m/s</span>
+        </div>
+        <input id="input-wind" type="range" min="-3.0" max="3.0" step="0.1" value="0.0" class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer">
+        <div class="flex justify-between text-[11px] font-bold text-slate-400 mt-1">
+          <span>-3.0 (強向風)</span>
+          <span>0.0</span>
+          <span>+2.0 (公認上限)</span>
+          <span class="text-rose-600">+3.0 (参考)</span>
+        </div>
+        <div class="mt-2 grid grid-cols-5 gap-1.5">
+          <button type="button" data-wind="-2.0" class="wind-preset text-xs font-bold py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">-2.0</button>
+          <button type="button" data-wind="-1.0" class="wind-preset text-xs font-bold py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">-1.0</button>
+          <button type="button" data-wind="0.0" class="wind-preset text-xs font-bold py-1.5 rounded-lg bg-emerald-100 text-emerald-800">0.0</button>
+          <button type="button" data-wind="1.5" class="wind-preset text-xs font-bold py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">+1.5</button>
+          <button type="button" data-wind="2.5" class="wind-preset text-xs font-bold py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700">+2.5</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Instant Verdict Card -->
+    <div id="result-card" class="rounded-2xl shadow-md border-2 p-5 transition-all bg-white border-emerald-600">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div id="result-event-title" class="text-xs font-bold text-slate-500">男子 共通100m（上限72名）</div>
+          <div id="result-badge" class="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-extrabold bg-emerald-100 text-emerald-900">
+            安全圏
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-[11px] font-bold text-slate-500">2026実績との差</div>
+          <div id="result-diff-main" class="font-num text-3xl font-extrabold text-emerald-700 leading-none mt-0.5">-0.08秒</div>
+        </div>
+      </div>
+
+
+      <!-- Main Explanation -->
+      <p id="result-message" class="mt-3 text-sm font-medium text-slate-800 leading-relaxed"></p>
+
+
+      <!-- Wind Bonus Box -->
+      <div id="wind-bonus-box" class="hidden mt-3 rounded-xl bg-sky-50 border border-sky-200 p-3 text-xs text-sky-950 space-y-1">
+        <div class="font-extrabold text-sky-800" id="wind-bonus-title">向かい風ポイント補正あり</div>
+        <div id="wind-bonus-detail"></div>
+      </div>
+
+
+      <!-- Progress Bar -->
+      <div class="mt-4 pt-3 border-t border-slate-100">
+        <div class="flex justify-between text-[11px] font-bold text-slate-500 mb-1.5">
+          <span>挑戦圏</span>
+          <span id="bar-qual-label">申込資格案</span>
+          <span id="bar-tn-label">2026 TN実績</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden relative">
+          <div id="progress-fill" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 80%;"></div>
+        </div>
+      </div>
+
+
+      <!-- 3 Key Benchmarks -->
+      <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+        <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+          <div class="text-[10px] font-bold text-slate-500">2027申込資格(案)</div>
+          <div id="metric-qual" class="font-num text-xl font-extrabold text-slate-900 mt-0.5">11.10</div>
+        </div>
+        <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">
+          <div class="text-[10px] font-bold text-emerald-800">2026 TN実績</div>
+          <div id="metric-tn" class="font-num text-xl font-extrabold text-emerald-900 mt-0.5">10.98</div>
+        </div>
+        <div class="bg-amber-50 rounded-xl p-2.5 border border-amber-200">
+          <div class="text-[10px] font-bold text-amber-900">全国上限枠(案)</div>
+          <div id="metric-quota" class="font-num text-xl font-extrabold text-amber-900 mt-0.5">72人</div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Strategy & Breakdown Card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-slate-900">関東同世代の現在地 ＆ 練習パーツ分解</h2>
+        <span class="text-[11px] font-bold text-emerald-700">6月通信・第1ピーク作戦</span>
+      </div>
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 leading-relaxed">
+        <span class="font-extrabold text-slate-900">関東合宿・同世代水準：</span>
+        <span id="peer-benchmark-text"></span>
+      </div>
+      <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 text-xs text-emerald-950 leading-relaxed">
+        <span class="font-extrabold text-emerald-900">差を縮める練習パーツ分解：</span>
+        <span id="parts-breakdown-text"></span>
+      </div>
+
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-save-history" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+          この判定を保存
+        </button>
+        <button id="btn-copy-memo" type="button" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+          面談用メモをコピー
+        </button>
+      </div>
+    </div>
+
+
+    <p class="text-[11px] text-slate-500 leading-relaxed px-1">
+      ※2027年滋賀全中の申込資格・上限枠・風速ポイント換算は2026年12月時点の一次資料案（埼玉県強化委員長講話資料）に基づきます。最終数値は2027年春の公式要項で必ず確認してください。
+    </p>
+  </section>
+
+
+  <!-- VIEW 2: ALL 22 EVENTS TABLE -->
+  <section id="view-list" class="hidden space-y-3">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-extrabold text-slate-900">全22種目 ターゲットナンバー一覧</h2>
+        <div class="flex gap-1">
+          <button id="list-filter-M" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white">男子</button>
+          <button id="list-filter-F" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700">女子</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">種目をタップすると、そのまま「3秒判定」画面にセットされます。</p>
+      <div id="events-list-container" class="divide-y divide-slate-100"></div>
+    </div>
+  </section>
+
+
+  <!-- VIEW 3: SAVED HISTORY -->
+  <section id="view-history" class="hidden space-y-3">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-extrabold text-slate-900">マイ判定履歴（このスマホに保存）</h2>
+        <button id="btn-clear-history" type="button" class="text-xs font-bold text-rose-600 hover:underline">すべて消去</button>
+      </div>
+      <div id="history-container" class="space-y-2.5"></div>
+    </div>
+  </section>
+
+
+</main>
+
+
+<!-- Toast Notification -->
+<div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg"></div>
+
+
+<script>
+const EVENTS_DATA = {
+  M: [
+    { id: 'M_100', name: '共通100m', quota: 72, type: 'time_s', qual: 11.10, qualLabel: '11.10', qualPt: 857, tn: 10.98, tnLabel: '10.98', wind: 'track', peer: '東京10.83・埼玉10.90・群馬10.99・千葉11.09', parts: '0.10秒＝スタート反応＆30m加速、0.15秒＝60m以降の減速防止（接地を真下にポンッと弾くイメージ合言葉）。' },
+    { id: 'M_200', name: '共通200m', quota: 72, type: 'time_s', qual: 22.65, qualLabel: '22.65', qualPt: 838, tn: 22.44, tnLabel: '22.44', wind: 'track', peer: '神奈川22.53 vs 埼玉22.58（0.05秒差の接戦）', parts: 'コーナーは曲がらず「ほどいて直線へ出る」意識＋週2回の裏モモ補強でラスト50mの減速を防ぐ。' },
+    { id: 'M_800', name: '共通800m', quota: 72, type: 'time_m', qual: 119.50, qualLabel: '1:59.50', qualPt: null, tn: 118.95, tnLabel: '1:58.95', wind: 'none', peer: '千葉1:55.80・群馬1:57.56・埼玉1:58.60（すでにTN突破）', parts: '1周400mで1秒短縮（58秒前後通過＋ラスト200mの切り替え）。滋賀はバック向かい風で我慢→ラスト200m勝負。' },
+    { id: 'M_1500', name: '共通1500m', quota: 72, type: 'time_m', qual: 247.50, qualLabel: '4:07.50', qualPt: null, tn: 245.77, tnLabel: '4:05.77', wind: 'none', peer: '栃木4:06.62・茨城4:07.06・群馬4:07.26・埼玉4:08〜4:09台', parts: '400mラップ×1秒短縮＋練習後5分補食＆毎日5分の足指つかみでラスト300mの切り替えを磨く。' },
+    { id: 'M_110H', name: '共通110mH', quota: 72, type: 'time_s', qual: 14.80, qualLabel: '14.80', qualPt: 926, tn: 14.53, tnLabel: '14.53', wind: 'track', peer: '埼玉14.43＆14.63が関東合宿トップ1・2位独占！', parts: '正面＋横の2方向動画で1台目の腰落ちを修正。向かい風-1.5〜-2.0mでも刻まないリズムのプランBを用意。' },
+    { id: 'M_HJ', name: '共通走高跳', quota: 40, type: 'dist', qual: 1.83, qualLabel: '1m83', qualPt: null, tn: 1.87, tnLabel: '1m87', wind: 'none', peer: '栃木1m92・茨城1m90・神奈川1m82・埼玉1m80', parts: '跳ぶ前の15分（股関節・着地・体幹アップ）で1本目から踏切位置を安定させ、頭上のボールを掴むイメージで跳ぶ。' },
+    { id: 'M_PV', name: '共通棒高跳', quota: 30, type: 'dist', qual: 3.70, qualLabel: '3m70', qualPt: null, tn: 4.10, tnLabel: '4m10', wind: 'none', peer: '千葉3m70・東京3m60・埼玉3m40（2026関東0点からの復活が鍵！）', parts: '上限30枠のため4〜5月に「NMしない堅い1本」を最優先確保。助走歩数と突っ込み時の風対策プランBを固定。' },
+    { id: 'M_LJ', name: '共通走幅跳', quota: 40, type: 'dist', qual: 6.45, qualLabel: '6m45', qualPt: 805, tn: 6.65, tnLabel: '6m65', wind: 'jump', peer: '群馬6m80・栃木6m52・千葉6m40・埼玉6m29', parts: '助走スピードの再現性＋踏切板10cm以内の一発安定で＋15〜20cm。向かい風時のマーク微調整（1〜2足分）を準備。' },
+    { id: 'M_SP', name: '共通砲丸投', quota: 40, type: 'dist', qual: 12.70, qualLabel: '12m70', qualPt: null, tn: 13.65, tnLabel: '13m65', wind: 'none', peer: '東京13m08・神奈川12m56・埼玉11m73（冬〜春の＋1mが勝負）', parts: '左ブロックの壁づくり＋地面を押した勢いで遠くの空の1点へ突き放す。回転挑戦時は目印テープで動きを分解。' },
+    { id: 'M_DT', name: '共通円盤投', quota: 40, type: 'dist', qual: 34.50, qualLabel: '34m50', qualPt: null, tn: 37.95, tnLabel: '37m95', wind: 'none', peer: '千葉37m93 vs 埼玉37m73（0.20m差の関東頂上決戦！）', parts: '2027新設の狙い目種目！1・2投目でファウルしても「安全に1本残す→最後のターンで地面をとらえる」2段階切替。' },
+    { id: 'M_COMB', name: '共通三種競技', quota: 24, type: 'pts', qual: 1850, qualLabel: '1850点(案)', qualPt: null, tn: 1850, tnLabel: '新設(要確認)', wind: 'none', peer: 'H・走高跳・砲丸投は埼玉最強の3種目！全国24枠の切り札', parts: '単一種目ボーダーから全国を狙える大チャンス。1種目のミスを引きずらない落ち着きと種目間の補食・エネルギー配分。' }
+  ],
+  F: [
+    { id: 'F_100', name: '共通100m', quota: 72, type: 'time_s', qual: 12.50, qualLabel: '12.50', qualPt: 895, tn: 12.35, tnLabel: '12.35', wind: 'track', peer: '神奈川12.15・東京12.18・千葉12.24・埼玉12.44', parts: 'ピストル反応0.10秒短縮＋就寝45〜60分前スマホ別室でキレを最大化。6月通信（涼しい熊谷）で一発突破を狙う。' },
+    { id: 'F_200', name: '共通200m', quota: 72, type: 'time_s', qual: 25.95, qualLabel: '25.95', qualPt: 857, tn: 25.62, tnLabel: '25.62', wind: 'track', peer: '茨城25.68・埼玉26.53（冬の土台＆コーナー加速で＋0.5秒短縮）', parts: '週2回の裏モモ補強でラスト50mが落ちない脚を作り、本番2週間前は「量半分・スピード維持」でキレを出す。' },
+    { id: 'F_800', name: '共通800m', quota: 72, type: 'time_m', qual: 137.50, qualLabel: '2:17.50', qualPt: null, tn: 135.94, tnLabel: '2:15.94', wind: 'none', peer: '群馬2:11.84・千葉2:13.27・埼玉2:15.15（すでにTN突破圏！）', parts: '1周目の位置取りと400m通過の余裕度。練習後5分補給＆鉄の貯金（フェリチン）確認で夏の連戦を乗り切る。' },
+    { id: 'F_1500', name: '共通1500m', quota: 72, type: 'time_m', qual: 282.50, qualLabel: '4:42.50', qualPt: null, tn: 278.65, tnLabel: '4:38.65', wind: 'none', peer: '群馬4:32.61・千葉4:32.94・埼玉4:37.42／4:40.74／4:41.28と層が厚い！', parts: '2026関東0点からの大逆襲の柱！1周1〜2秒短縮＋滋賀のバック向かい風を風よけで我慢→ラスト200m勝負。' },
+    { id: 'F_100H', name: '共通100mH', quota: 72, type: 'time_s', qual: 14.75, qualLabel: '14.75', qualPt: 925, tn: 14.49, tnLabel: '14.49', wind: 'track', peer: '神奈川13.91・千葉13.97・埼玉14.53(1年)・14.67(2年)', parts: '2026関東0点からの逆襲種目！1台目までの加速と抜き脚のコンパクトさ。滋賀の強向かい風(-2〜-3m)想定練習が効く。' },
+    { id: 'F_HJ', name: '共通走高跳', quota: 40, type: 'dist', qual: 1.55, qualLabel: '1m55', qualPt: null, tn: 1.58, tnLabel: '1m58', wind: 'none', peer: '埼玉1m58（1年）が栃木1m58と並び関東合宿トップタイ！', parts: '守るためのアップ15分で膝と足首を保護し、1本目成功で体力を温存する（滋賀の酷暑・長丁場対策）。' },
+    { id: 'F_PV', name: '共通棒高跳', quota: 30, type: 'dist', qual: 2.90, qualLabel: '2m90', qualPt: null, tn: 3.20, tnLabel: '3m20', wind: 'none', peer: '埼玉3m72（2年）・3m60（1年）が関東ぶっちぎり1・2位独占！', parts: '2027新設で埼玉が全国制覇を狙う最強種目！30枠のため4〜5月に堅い記録を1本入れ、1回の失敗で折れず仕切り直す。' },
+    { id: 'F_LJ', name: '共通走幅跳', quota: 40, type: 'dist', qual: 5.25, qualLabel: '5m25', qualPt: 837, tn: 5.43, tnLabel: '5m43', wind: 'jump', peer: '徳島5m50・栃木5m48・埼玉5m44（関東2位水準・TN突破済！）', parts: '公認風速で確実に記録を残す大会選び（しらこばと・熊谷6月通信）＋路面と風に合わせたピン＆マーク2種用意。' },
+    { id: 'F_SP', name: '共通砲丸投', quota: 40, type: 'dist', qual: 11.90, qualLabel: '11m90', qualPt: null, tn: 12.71, tnLabel: '12m71', wind: 'none', peer: '埼玉13m59が関東合宿ぶっちぎり1位（2位に+1m82差）！', parts: 'すでに全国決勝・メダル圏。1投目で確実に記録を残す落ち着きと、2週間前の疲労抜きで爆発力を最大化する。' },
+    { id: 'F_DT', name: '共通円盤投', quota: 40, type: 'dist', qual: 28.50, qualLabel: '28m50', qualPt: null, tn: 30.79, tnLabel: '30m79', wind: 'none', peer: '群馬33m53・埼玉32m03（関東2位水準・2026関東0点からの大逆襲！）', parts: '肩のやわらかさとリズムが武器。雨・ファウルでも「まず3投目で残す→最後のターンで地面をとらえる」2段階切替。' },
+    { id: 'F_COMB', name: '共通三種競技', quota: 24, type: 'pts', qual: 1900, qualLabel: '1900点(案)', qualPt: null, tn: 1900, tnLabel: '新設(要確認)', wind: 'none', peer: '2026関東0点から三種で復活！埼玉の得意3種目で全国24枠へ', parts: '1投目や1種目目の失敗で「焦って早く動かない」落ち着きと、暑さの中での種目間エネルギー配分が勝負を決める。' }
+  ]
+};
+
+
+let state = {
+  tab: 'calc',
+  gender: 'M',
+  eventId: 'M_100',
+  recordStr: '11.05',
+  wind: 0.0,
+  listGender: 'M',
+  history: []
+};
+
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem('saitama_tn_history_v1');
+    if (raw) state.history = JSON.parse(raw);
+  } catch (e) {
+    state.history = [];
+  }
+}
+
+
+function saveHistory() {
+  try {
+    localStorage.setItem('saitama_tn_history_v1', JSON.stringify(state.history.slice(0, 30)));
+  } catch (e) {}
+}
+
+
+function getCurrentEvent() {
+  return EVENTS_DATA[state.gender].find(e => e.id === state.eventId) || EVENTS_DATA[state.gender][0];
+}
+
+
+function parseRecord(str, type) {
+  const cleaned = String(str || '').trim().replace(/[ｍm秒点\s]/g, '').replace(/：/g, ':').replace(/′/g, ':').replace(/″/g, '.');
+  if (!cleaned) return NaN;
+  if (type === 'time_m') {
+    if (cleaned.includes(':')) {
+      const parts = cleaned.split(':');
+      const m = parseFloat(parts[0]);
+      const s = parseFloat(parts[1]);
+      if (isNaN(m) || isNaN(s)) return NaN;
+      return m * 60 + s;
+    }
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? NaN : num;
+  }
+  const val = parseFloat(cleaned);
+  return isNaN(val) ? NaN : val;
+}
+
+
+function formatDiff(diffVal, type) {
+  const abs = Math.abs(diffVal);
+  if (type === 'time_s' || type === 'time_m') {
+    const sign = diffVal <= 0 ? '-' : '+';
+    return sign + abs.toFixed(2) + '秒';
+  }
+  if (type === 'dist') {
+    const sign = diffVal >= 0 ? '+' : '-';
+    if (abs < 1.0) return sign + Math.round(abs * 100) + 'cm';
+    return sign + abs.toFixed(2) + 'm';
+  }
+  const sign = diffVal >= 0 ? '+' : '-';
+  return sign + Math.round(abs) + '点';
+}
+
+
+function formatValue(val, type) {
+  if (type === 'time_m') {
+    const m = Math.floor(val / 60);
+    const s = (val - m * 60).toFixed(2).padStart(5, '0');
+    return `${m}:${s}`;
+  }
+  if (type === 'time_s') return val.toFixed(2) + '秒';
+  if (type === 'dist') return val.toFixed(2) + 'm';
+  return Math.round(val) + '点';
+}
+
+
+function computeEvaluation() {
+  const ev = getCurrentEvent();
+  const val = parseRecord(state.recordStr, ev.type);
+  if (isNaN(val) || val <= 0) {
+    return { valid: false, ev };
+  }
+
+
+  const wind = ev.wind === 'none' ? 0 : state.wind;
+  const isWindAided = ev.wind !== 'none' && wind > 2.0;
+
+
+  // Headwind correction reference (from R8関東合宿.pdf: -1.0m/s = +6pt, -2.0m/s = +12pt; jump -1.0m = 2cm, -2.0m = 5cm)
+  const headwind = (ev.wind !== 'none' && wind < 0) ? Math.abs(wind) : 0;
+  const bonusPt = Math.round(headwind * 6);
+  let effectiveVal = val;
+  let windAdjNote = '';
+
+
+  if (headwind > 0) {
+    if (ev.wind === 'track') {
+      const approxSec = +(headwind * 0.10).toFixed(2);
+      effectiveVal = +(val - approxSec).toFixed(2);
+      windAdjNote = `向かい風 ${wind.toFixed(1)}m/s により +${bonusPt}pt 加算（実質 約-${approxSec.toFixed(2)}秒分の向かい風負荷 → 風補正参考タイム ${effectiveVal.toFixed(2)}秒 相当）。※公式ポイントはWA採点表で最終確認`;
+    } else if (ev.wind === 'jump') {
+      const approxCm = Math.round(headwind * 2.5);
+      effectiveVal = +(val + approxCm / 100).toFixed(2);
+      windAdjNote = `向かい風 ${wind.toFixed(1)}m/s により +${bonusPt}pt 加算（実質 約+${approxCm}cm相当 → 風補正参考距離 ${effectiveVal.toFixed(2)}m）。※公式ポイントはWA採点表で最終確認`;
+    }
+  }
+
+
+  // Raw difference vs 2026 TN (for time: negative = faster/better; for dist/pts: positive = better)
+  const isTime = ev.type === 'time_s' || ev.type === 'time_m';
+  const diffTn = isTime ? +(val - ev.tn).toFixed(2) : +(val - ev.tn).toFixed(2);
+  const diffQual = isTime ? +(val - ev.qual).toFixed(2) : +(val - ev.qual).toFixed(2);
+  const effDiffTn = isTime ? +(effectiveVal - ev.tn).toFixed(2) : +(effectiveVal - ev.tn).toFixed(2);
+  const effDiffQual = isTime ? +(effectiveVal - ev.qual).toFixed(2) : +(effectiveVal - ev.qual).toFixed(2);
+
+
+  let status = 'challenge'; // safe, border, challenge, aided
+  if (isWindAided) {
+    status = 'aided';
+  } else if (isTime ? (effDiffTn <= 0) : (effDiffTn >= 0)) {
+    status = 'safe';
+  } else if (isTime ? (effDiffQual <= 0) : (effDiffQual >= 0)) {
+    status = 'border';
+  } else {
+    status = 'challenge';
+  }
+
+
+  // Progress % (0 to 100)
+  let pct = 50;
+  if (isTime) {
+    const worst = ev.qual + Math.max(0.5, (ev.qual - ev.tn) * 3);
+    const best = ev.tn - Math.max(0.15, (ev.qual - ev.tn) * 0.5);
+    pct = Math.round(((worst - effectiveVal) / (worst - best)) * 100);
+  } else if (ev.type === 'dist') {
+    const worst = ev.qual - Math.max(0.25, (ev.tn - ev.qual) * 2.5);
+    const best = ev.tn + Math.max(0.10, (ev.tn - ev.qual) * 0.5);
+    pct = Math.round(((effectiveVal - worst) / (best - worst)) * 100);
+  } else {
+    pct = Math.round(((effectiveVal - 1500) / (2100 - 1500)) * 100);
+  }
+  pct = Math.max(6, Math.min(100, pct));
+
+
+  return {
+    valid: true, ev, val, wind, isWindAided, headwind, bonusPt, effectiveVal, windAdjNote,
+    isTime, diffTn, diffQual, effDiffTn, effDiffQual, status, pct
+  };
+}
+
+
+function populateEventSelect() {
+  const select = document.getElementById('select-event');
+  const list = EVENTS_DATA[state.gender];
+  select.innerHTML = '';
+  list.forEach(ev => {
+    const opt = document.createElement('option');
+    opt.value = ev.id;
+    opt.textContent = `${ev.name}（上限${ev.quota}人 / 2026実績 ${ev.tnLabel}）`;
+    if (ev.id === state.eventId) opt.selected = true;
+    select.appendChild(opt);
+  });
+}
+
+
+function renderPresets(ev) {
+  const wrap = document.getElementById('quick-presets');
+  wrap.innerHTML = '';
+  let samples = [];
+  if (ev.type === 'time_s') {
+    samples = [
+      { label: 'TN実績', val: ev.tn.toFixed(2) },
+      { label: '申込資格', val: ev.qual.toFixed(2) },
+      { label: '+0.20秒', val: (ev.qual + 0.20).toFixed(2) }
+    ];
+  } else if (ev.type === 'time_m') {
+    samples = [
+      { label: 'TN実績', val: ev.tnLabel },
+      { label: '申込資格', val: ev.qualLabel },
+      { label: '+3秒', val: formatValue(ev.qual + 3, 'time_m') }
+    ];
+  } else if (ev.type === 'dist') {
+    samples = [
+      { label: 'TN実績', val: ev.tn.toFixed(2) },
+      { label: '申込資格', val: ev.qual.toFixed(2) },
+      { label: '-15cm', val: (ev.qual - 0.15).toFixed(2) }
+    ];
+  } else {
+    samples = [
+      { label: '2000点', val: '2000' },
+      { label: '申込案', val: String(ev.qual) },
+      { label: '1750点', val: '1750' }
+    ];
+  }
+  samples.forEach(s => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-900 text-slate-700 transition';
+    btn.textContent = `${s.label}: ${s.val}`;
+    btn.addEventListener('click', () => {
+      state.recordStr = s.val;
+      document.getElementById('input-record').value = s.val;
+      renderResult();
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+
+function renderResult() {
+  const ev = getCurrentEvent();
+  const unitEl = document.getElementById('record-unit');
+  const hintEl = document.getElementById('record-format-hint');
+  if (ev.type === 'time_s') { unitEl.textContent = '秒'; hintEl.textContent = '例: ' + ev.qual.toFixed(2); }
+  else if (ev.type === 'time_m') { unitEl.textContent = '分:秒'; hintEl.textContent = '例: ' + ev.qualLabel; }
+  else if (ev.type === 'dist') { unitEl.textContent = 'm'; hintEl.textContent = '例: ' + ev.qual.toFixed(2); }
+  else { unitEl.textContent = '点'; hintEl.textContent = '例: ' + ev.qual; }
+
+
+  const windSec = document.getElementById('wind-section');
+  if (ev.wind === 'none') {
+    windSec.classList.add('hidden');
+  } else {
+    windSec.classList.remove('hidden');
+    const wSign = state.wind > 0 ? '+' : '';
+    const wDisp = document.getElementById('wind-display');
+    wDisp.textContent = `${wSign}${state.wind.toFixed(1)} m/s`;
+    wDisp.className = 'font-num text-xl font-extrabold ' + (state.wind > 2.0 ? 'text-rose-600' : (state.wind < 0 ? 'text-sky-700' : 'text-slate-900'));
+  }
+
+
+  document.getElementById('metric-qual').textContent = ev.qualLabel;
+  document.getElementById('metric-tn').textContent = ev.tnLabel;
+  document.getElementById('metric-quota').textContent = `${ev.quota}人`;
+  document.getElementById('bar-qual-label').textContent = `申込 ${ev.qualLabel}`;
+  document.getElementById('bar-tn-label').textContent = `TN ${ev.tnLabel}`;
+  document.getElementById('peer-benchmark-text').textContent = ev.peer;
+  document.getElementById('parts-breakdown-text').textContent = ev.parts;
+  document.getElementById('result-event-title').textContent = `${state.gender === 'M' ? '男子' : '女子'} ${ev.name}（全国上限 ${ev.quota}人案）`;
+
+
+  const res = computeEvaluation();
+  const card = document.getElementById('result-card');
+  const badge = document.getElementById('result-badge');
+  const diffMain = document.getElementById('result-diff-main');
+  const msg = document.getElementById('result-message');
+  const fill = document.getElementById('progress-fill');
+  const windBox = document.getElementById('wind-bonus-box');
+
+
+  if (!res.valid) {
+    card.className = 'rounded-2xl shadow-md border-2 p-5 transition-all bg-white border-slate-300';
+    badge.className = 'mt-1 inline-flex items-center px-3 py-1 rounded-full text-sm font-extrabold bg-slate-100 text-slate-700';
+    badge.textContent = '記録を入力してください';
+    diffMain.textContent = '--';
+    diffMain.className = 'font-num text-3xl font-extrabold text-slate-400 leading-none mt-0.5';
+    msg.textContent = '自己ベストを入力すると、2026ターゲットナンバー実績との差と判定が3秒で表示されます。';
+    fill.style.width = '0%';
+    windBox.classList.add('hidden');
+    return;
+  }
+
+
+  diffMain.textContent = formatDiff(res.diffTn, ev.type);
+  fill.style.width = res.pct + '%';
+
+
+  if (res.headwind > 0) {
+    windBox.classList.remove('hidden');
+    document.getElementById('wind-bonus-title').textContent = `向かい風補正：+${res.bonusPt}pt 加算目安`;
+    document.getElementById('wind-bonus-detail').textContent = res.windAdjNote;
+  } else {
+    windBox.classList.add('hidden');
+  }
+
+
+  if (res.status === 'aided') {
+    card.className = 'rounded-2xl shadow-md border-2 p-5 transition-all bg-slate-50 border-slate-400';
+    badge.className = 'mt-1 inline-flex items-center px-3 py-1 rounded-full text-sm font-extrabold bg-slate-200 text-slate-800';
+    badge.textContent = '追い風参考（公認外）';
+    diffMain.className = 'font-num text-3xl font-extrabold text-slate-600 leading-none mt-0.5';
+    fill.className = 'h-full bg-slate-400 rounded-full transition-all duration-300';
+    msg.textContent = `追い風 +${res.wind.toFixed(1)}m/s は公認記録にならないためランキング対象外です。実力は十分！4〜5月の県内公認（越谷しらこばと・上尾等）で公認風速の「保険の1本」を最速で確保しよう。`;
+  } else if (res.status === 'safe') {
+    card.className = 'rounded-2xl shadow-md border-2 p-5 transition-all bg-white border-emerald-600';
+    badge.className = 'mt-1 inline-flex items-center px-3 py-1 rounded-full text-sm font-extrabold bg-emerald-100 text-emerald-900';
+    badge.textContent = '安全圏（全国枠突破水準）';
+    diffMain.className = 'font-num text-3xl font-extrabold text-emerald-700 leading-none mt-0.5';
+    fill.className = 'h-full bg-emerald-600 rounded-full transition-all duration-300';
+    msg.textContent = `すでに2026ターゲットナンバー実績（${ev.tnLabel}）を上回る全国トップ圏！6月通信（涼しい熊谷）で80％のまま早々に枠を確定させ、8月滋賀全中で「約15％の壁」を破って入賞・優勝を狙おう。`;
+  } else if (res.status === 'border') {
+    card.className = 'rounded-2xl shadow-md border-2 p-5 transition-all bg-white border-amber-500';
+    badge.className = 'mt-1 inline-flex items-center px-3 py-1 rounded-full text-sm font-extrabold bg-amber-100 text-amber-950';
+    badge.textContent = 'ボーダー圏（申込資格突破・あと一歩）';
+    diffMain.className = 'font-num text-3xl font-extrabold text-amber-700 leading-none mt-0.5';
+    fill.className = 'h-full bg-amber-500 rounded-full transition-all duration-300';
+    msg.textContent = `2027申込資格案（${ev.qualLabel}）はクリア！2026ターゲットナンバー実績（${ev.tnLabel}）まであと ${formatDiff(Math.abs(res.effDiffTn), ev.type).replace(/^[+-]/, '')}。冬の重点課題を1つに絞り、6月通信での逆転突破を狙おう。`;
+  } else {
+    card.className = 'rounded-2xl shadow-md border-2 p-5 transition-all bg-white border-rose-500';
+    badge.className = 'mt-1 inline-flex items-center px-3 py-1 rounded-full text-sm font-extrabold bg-rose-100 text-rose-900';
+    badge.textContent = '挑戦圏（冬の伸びしろタイム）';
+    diffMain.className = 'font-num text-3xl font-extrabold text-rose-700 leading-none mt-0.5';
+    fill.className = 'h-full bg-rose-500 rounded-full transition-all duration-300';
+    msg.textContent = `まず2027申込資格案（${ev.qualLabel}）まであと ${formatDiff(Math.abs(res.effDiffQual), ev.type).replace(/^[+-]/, '')}。冬〜春の中学生は土台づくりで一気に伸びる時期！下のパーツ分解から重点課題を1つだけ選んで合宿実技で試そう。`;
+  }
+}
+
+
+function renderAllEventsList() {
+  const container = document.getElementById('events-list-container');
+  const list = EVENTS_DATA[state.listGender];
+  container.innerHTML = '';
+  list.forEach(ev => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'w-full text-left py-3 px-2 hover:bg-emerald-50/70 transition flex items-center justify-between gap-2 rounded-lg';
+    row.innerHTML = `
+      <div>
+        <div class="text-sm font-extrabold text-slate-900">${ev.name} <span class="text-[11px] font-bold text-emerald-700 ml-1">上限${ev.quota}人</span></div>
+        <div class="text-[11px] text-slate-500 mt-0.5">${ev.peer}</div>
+      </div>
+      <div class="text-right shrink-0">
+        <div class="text-[10px] font-bold text-slate-400">申込→TN実績</div>
+        <div class="font-num text-base font-extrabold text-slate-900">${ev.qualLabel} → <span class="text-emerald-700">${ev.tnLabel}</span></div>
+      </div>
+    `;
+    row.addEventListener('click', () => {
+      state.gender = state.listGender;
+      state.eventId = ev.id;
+      state.recordStr = ev.type === 'time_m' ? ev.qualLabel : String(ev.qual);
+      state.wind = 0.0;
+      document.getElementById('input-wind').value = '0.0';
+      syncGenderButtons();
+      populateEventSelect();
+      document.getElementById('input-record').value = state.recordStr;
+      renderPresets(ev);
+      renderResult();
+      switchTab('calc');
+      showToast(`${ev.name} を判定画面にセットしました`);
+    });
+    container.appendChild(row);
+  });
+}
+
+
+function renderHistory() {
+  document.getElementById('history-count').textContent = String(state.history.length);
+  const container = document.getElementById('history-container');
+  if (state.history.length === 0) {
+    container.innerHTML = '<p class="text-xs text-slate-500 py-6 text-center">まだ保存された判定はありません。「3秒判定」画面で「この判定を保存」を押すと記録が残ります。</p>';
+    return;
+  }
+  container.innerHTML = '';
+  state.history.forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2 bg-slate-50';
+    const badgeColor = item.status === 'safe' ? 'bg-emerald-100 text-emerald-900' :
+                       item.status === 'border' ? 'bg-amber-100 text-amber-950' :
+                       item.status === 'aided' ? 'bg-slate-200 text-slate-800' : 'bg-rose-100 text-rose-900';
+    div.innerHTML = `
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-slate-900">${item.genderLabel} ${item.eventName}</span>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${badgeColor}">${item.statusLabel}</span>
+        </div>
+        <div class="text-xs text-slate-600 mt-1">記録: <strong>${item.recordDisplay}</strong> ${item.windDisplay} ／ TN差: <strong>${item.diffDisplay}</strong></div>
+        <div class="text-[10px] text-slate-400 mt-0.5">${item.savedAt}</div>
+      </div>
+      <button type="button" data-del="${idx}" class="del-hist text-xs font-bold text-slate-400 hover:text-rose-600 px-2 py-1">削除</button>
+    `;
+    container.appendChild(div);
+  });
+  container.querySelectorAll('.del-hist').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.getAttribute('data-del'), 10);
+      state.history.splice(i, 1);
+      saveHistory();
+      renderHistory();
+      showToast('履歴を1件削除しました');
+    });
+  });
+}
+
+
+function switchTab(tabName) {
+  state.tab = tabName;
+  ['calc', 'list', 'history'].forEach(t => {
+    const view = document.getElementById('view-' + t);
+    const btn = document.getElementById('tab-btn-' + t);
+    if (t === tabName) {
+      view.classList.remove('hidden');
+      btn.className = 'tab-active text-xs sm:text-sm font-bold py-2 rounded-xl transition shadow-sm';
+    } else {
+      view.classList.add('hidden');
+      btn.className = 'tab-inactive text-xs sm:text-sm font-bold py-2 rounded-xl transition shadow-sm';
+    }
+  });
+  if (tabName === 'list') renderAllEventsList();
+  if (tabName === 'history') renderHistory();
+}
+
+
+function syncGenderButtons() {
+  const btnM = document.getElementById('btn-gender-M');
+  const btnF = document.getElementById('btn-gender-F');
+  if (state.gender === 'M') {
+    btnM.className = 'py-2.5 rounded-xl font-extrabold text-sm bg-emerald-700 text-white shadow-sm transition';
+    btnF.className = 'py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+  } else {
+    btnF.className = 'py-2.5 rounded-xl font-extrabold text-sm bg-emerald-700 text-white shadow-sm transition';
+    btnM.className = 'py-2.5 rounded-xl font-extrabold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+  }
+}
+
+
+function showToast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.classList.remove('hidden', 'toast-enter');
+  void el.offsetWidth;
+  el.classList.add('toast-enter');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
+
+function copyTextFallback(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast('面談用メモをコピーしました！')).catch(() => fallbackExec(text));
+  } else {
+    fallbackExec(text);
+  }
+}
+
+
+function fallbackExec(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast('面談用メモをコピーしました！'); } catch (e) { showToast('コピーできませんでした'); }
+  document.body.removeChild(ta);
+}
+
+
+// Event Listeners
+document.getElementById('tab-btn-calc').addEventListener('click', () => switchTab('calc'));
+document.getElementById('tab-btn-list').addEventListener('click', () => switchTab('list'));
+document.getElementById('tab-btn-history').addEventListener('click', () => switchTab('history'));
+
+
+document.getElementById('btn-gender-M').addEventListener('click', () => {
+  state.gender = 'M';
+  state.eventId = EVENTS_DATA.M[0].id;
+  state.recordStr = '11.05';
+  syncGenderButtons();
+  populateEventSelect();
+  document.getElementById('input-record').value = state.recordStr;
+  renderPresets(getCurrentEvent());
+  renderResult();
+});
+
+
+document.getElementById('btn-gender-F').addEventListener('click', () => {
+  state.gender = 'F';
+  state.eventId = EVENTS_DATA.F[0].id;
+  state.recordStr = '12.44';
+  syncGenderButtons();
+  populateEventSelect();
+  document.getElementById('input-record').value = state.recordStr;
+  renderPresets(getCurrentEvent());
+  renderResult();
+});
+
+
+document.getElementById('select-event').addEventListener('change', (e) => {
+  state.eventId = e.target.value;
+  const ev = getCurrentEvent();
+  state.recordStr = ev.type === 'time_m' ? ev.qualLabel : String(ev.qual);
+  state.wind = 0.0;
+  document.getElementById('input-record').value = state.recordStr;
+  document.getElementById('input-wind').value = '0.0';
+  renderPresets(ev);
+  renderResult();
+});
+
+
+document.getElementById('input-record').addEventListener('input', (e) => {
+  state.recordStr = e.target.value;
+  renderResult();
+});
+
+
+document.getElementById('input-wind').addEventListener('input', (e) => {
+  state.wind = parseFloat(e.target.value) || 0.0;
+  renderResult();
+});
+
+
+document.querySelectorAll('.wind-preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.wind = parseFloat(btn.getAttribute('data-wind'));
+    document.getElementById('input-wind').value = state.wind.toFixed(1);
+    renderResult();
+  });
+});
+
+
+document.getElementById('list-filter-M').addEventListener('click', () => {
+  state.listGender = 'M';
+  document.getElementById('list-filter-M').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white';
+  document.getElementById('list-filter-F').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700';
+  renderAllEventsList();
+});
+
+
+document.getElementById('list-filter-F').addEventListener('click', () => {
+  state.listGender = 'F';
+  document.getElementById('list-filter-F').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white';
+  document.getElementById('list-filter-M').className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700';
+  renderAllEventsList();
+});
+
+
+document.getElementById('btn-save-history').addEventListener('click', () => {
+  const res = computeEvaluation();
+  if (!res.valid) { showToast('有効な記録を入力してください'); return; }
+  const statusMap = { safe: '安全圏', border: 'ボーダー圏', challenge: '挑戦圏', aided: '追い風参考' };
+  const now = new Date();
+  const ts = `${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  state.history.unshift({
+    genderLabel: state.gender === 'M' ? '男子' : '女子',
+    eventName: res.ev.name,
+    status: res.status,
+    statusLabel: statusMap[res.status],
+    recordDisplay: formatValue(res.val, res.ev.type),
+    windDisplay: res.ev.wind === 'none' ? '' : `(${res.wind > 0 ? '+' : ''}${res.wind.toFixed(1)}m/s)`,
+    diffDisplay: formatDiff(res.diffTn, res.ev.type),
+    savedAt: ts
+  });
+  saveHistory();
+  renderHistory();
+  showToast('判定を保存しました！');
+});
+
+
+document.getElementById('btn-copy-memo').addEventListener('click', () => {
+  const res = computeEvaluation();
+  if (!res.valid) { showToast('有効な記録を入力してください'); return; }
+  const statusMap = { safe: '安全圏', border: 'ボーダー圏', challenge: '挑戦圏', aided: '追い風参考（公認外）' };
+  const windStr = res.ev.wind === 'none' ? '風なし' : `${res.wind > 0 ? '+' : ''}${res.wind.toFixed(1)}m/s`;
+  const text = `【チーム埼玉 2027ターゲットナンバー判定】\n種目：${state.gender === 'M' ? '男子' : '女子'} ${res.ev.name}（全国上限${res.ev.quota}人案）\n記録：${formatValue(res.val, res.ev.type)}（${windStr}）\n判定：${statusMap[res.status]}（2026 TN実績 ${res.ev.tnLabel} との差 ${formatDiff(res.diffTn, res.ev.type)}）\n次の作戦：6月通信（涼しい熊谷）でターゲットナンバー先取り→8月滋賀全中で自己ベスト突破！`;
+  copyTextFallback(text);
+});
+
+
+document.getElementById('btn-clear-history').addEventListener('click', () => {
+  state.history = [];
+  saveHistory();
+  renderHistory();
+  showToast('履歴をすべて消去しました');
+});
+
+
+// Init
+loadHistory();
+syncGenderButtons();
+populateEventSelect();
+document.getElementById('input-record').value = state.recordStr;
+renderPresets(getCurrentEvent());
+renderResult();
+renderHistory();
+</script>
+</body>
+</html>
